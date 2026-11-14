@@ -6,8 +6,20 @@ import prisma from "@/lib/prisma";
 import { getOrderEmailTemplate } from "@/lib/orderEmail";
 import { sendMail } from "@/lib/sendEmail";
 
+const MAX_QUANTITY = 50;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+function badRequest(message: string) {
+  return NextResponse.json({ success: false, error: message }, { status: 400 });
+}
+
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequest("Некоректні дані замовлення");
+  }
 
   const {
     orderProducts,
@@ -23,24 +35,80 @@ export async function POST(req: NextRequest) {
     typeOfPay,
   } = body;
 
-  // ✅ PREPARE ITEMS
-  const items = orderProducts.map((p: any) => {
-    const finalPrice = p.selectedVariant.discount
-      ? Math.ceil(
-          p.selectedVariant.price * (1 - p.selectedVariant.discount / 100)
-        )
-      : p.selectedVariant.price;
+  // ✅ VALIDATE CART (from client we trust only variant id + quantity)
+  if (!Array.isArray(orderProducts) || orderProducts.length === 0) {
+    return badRequest("Кошик порожній");
+  }
 
-    return {
-      ...p,
-      quantity: p.quantityProduct, // ✅ FIX
-      finalPrice,
-    };
+  const cartLines: { variantId: string; quantity: number }[] = [];
+  for (const p of orderProducts) {
+    const variantId = p?.selectedVariant?.id;
+    const quantity = p?.quantityProduct;
+
+    if (typeof variantId !== "string" || !OBJECT_ID_RE.test(variantId)) {
+      return badRequest("Товар у кошику не знайдено. Оновіть кошик.");
+    }
+    if (
+      typeof quantity !== "number" ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_QUANTITY
+    ) {
+      return badRequest(
+        `Кількість товару має бути цілим числом від 1 до ${MAX_QUANTITY}`
+      );
+    }
+
+    cartLines.push({ variantId, quantity });
+  }
+
+  // ✅ LOAD VARIANTS FROM DB
+  const ids = [...new Set(cartLines.map((l) => l.variantId))];
+  const variants = await prisma.variant.findMany({
+    where: { id: { in: ids } },
+    include: { product: true },
   });
+  const variantsById = new Map(variants.map((v) => [v.id, v]));
+
+  // ✅ PREPARE ITEMS (prices from DB only)
+  const items = [];
+  for (const line of cartLines) {
+    const v = variantsById.get(line.variantId);
+
+    if (!v) {
+      return badRequest("Товар у кошику не знайдено. Оновіть кошик.");
+    }
+    if (!v.product.isActive) {
+      return badRequest(`Товар «${v.product.name}» більше не продається`);
+    }
+    if (!v.inStock) {
+      return badRequest(`Товару «${v.product.name}» немає в наявності`);
+    }
+
+    const finalPrice = v.discount
+      ? Math.ceil(v.price * (1 - v.discount / 100))
+      : v.price;
+
+    items.push({
+      name: v.product.name,
+      producer: v.product.producer,
+      category: v.product.category,
+      slug: v.product.slug,
+      flavor: v.flavor,
+      amount: v.amount ?? 0,
+      unitType: v.unitType,
+      sizeAmount: v.sizeAmount,
+      price: v.price,
+      discount: v.discount,
+      images: v.images,
+      quantity: line.quantity,
+      finalPrice,
+    });
+  }
 
   // ✅ REAL TOTAL (for prod later)
   const realTotal = items.reduce(
-    (sum: number, i: any) => sum + i.finalPrice * i.quantity,
+    (sum, i) => sum + i.finalPrice * i.quantity,
     0
   );
 
@@ -70,21 +138,7 @@ export async function POST(req: NextRequest) {
       discount: 0,
       status: typeOfPay === "online" ? "PENDING" : typeOfPay === 'vet_sport' ? "VET_SPORT" : "NEW",
       items: {
-        create: items.map((p: any) => ({
-          name: p.name,
-          producer: p.producer,
-          category: p.category,
-          slug: p.slug,
-          flavor: p.selectedVariant.flavor,
-          amount: p.selectedVariant.amount,
-          unitType: p.selectedVariant.unitType,
-          sizeAmount: p.selectedVariant.sizeAmount,
-          price: p.selectedVariant.price,
-          discount: p.selectedVariant.discount,
-          images: p.selectedVariant.images,
-          quantity: p.quantity,
-          finalPrice: p.finalPrice,
-        })),
+        create: items,
       },
     },
   });
