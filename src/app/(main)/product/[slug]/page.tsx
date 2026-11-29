@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/Breadcrumbs";
 import { ProductPageInit } from "@/components/ProductPage/ProductPageInit";
 import { ProductPageWrapper } from "@/components/ProductPage/ProductPageWrapper";
 import { ScrollTop } from "@/custom-hooks/scrollTop";
+import { productUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -70,7 +71,7 @@ export async function generateMetadata({
     description: product.mainDescription,
 
     alternates: {
-      canonical: `https://pumplabua.shop/product/${slug}`,
+      canonical: productUrl(slug),
     },
 
     openGraph: {

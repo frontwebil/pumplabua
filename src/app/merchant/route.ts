@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { SITE_URL, extractGtin, productUrl } from "@/lib/seo";
 
 export async function GET() {
   const products = await prisma.product.findMany({
@@ -16,7 +17,7 @@ export async function GET() {
      xmlns:g="http://base.google.com/ns/1.0">
 <channel>
 <title>PumpLab UA</title>
-<link>https://pumplabua.shop</link>
+<link>${SITE_URL}</link>
 <description>Pamplabua Sitemap</description>
 
 ${products
@@ -24,7 +25,9 @@ ${products
     const variant =
       product.variants.find((v: any) => v.isMain) || product.variants[0];
 
-    if (!variant) return "";
+    if (!variant || !product.slug) return "";
+
+    const gtin = extractGtin(product.name);
 
     const price =
       variant.discount > 0
@@ -37,13 +40,14 @@ ${products
 <g:item_group_id>${product.id}</g:item_group_id>
   <g:title><![CDATA[${product.name}]]></g:title>
   <g:description><![CDATA[${product.mainDescription}]]></g:description>
-  <g:link>https://pumplabua.shop/product/${product.slug}</g:link>
+  <g:link>${productUrl(product.slug)}</g:link>
   <g:image_link>${variant.images?.[0]}</g:image_link>
 
   <g:availability>${variant.inStock ? "in_stock" : "out_of_stock"}</g:availability>
   <g:price>${price} UAH</g:price>
 
-  <g:brand>${product.brand || "PumpLab"}</g:brand>
+  <g:brand><![CDATA[${product.producer || "PumpLab"}]]></g:brand>${gtin ? `
+  <g:gtin>${gtin}</g:gtin>` : ""}
   <g:condition>new</g:condition>
 
 </item>`;
