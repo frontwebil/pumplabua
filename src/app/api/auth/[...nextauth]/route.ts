@@ -85,7 +85,6 @@ export const authOptions: AuthOptions = {
   },
 
   callbacks: {
-    // 🔹 JWT токен
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
@@ -93,14 +92,13 @@ export const authOptions: AuthOptions = {
 
         if (user.role === "user") {
           token.name = user.name;
-          token.email = user.email; // ← тепер НЕ undefined
+          token.email = user.email;
           token.favoritesProducts = user.favoritesProducts;
         }
       }
       return token;
     },
 
-    // 🔹 Session для фронтенда
     async session({ session, token }) {
       if (token?.id) {
         session.user = {
@@ -108,7 +106,6 @@ export const authOptions: AuthOptions = {
           role: token.role as string,
         };
 
-        // 👇 Только для обычных юзеров
         if (token.role === "user") {
           session.user.name = token.name as string;
           session.user.email = token.email as string;
