@@ -2,10 +2,12 @@
 
 import "@/components/ProductPage/ProductPage.css";
 import dynamic from "next/dynamic";
-import { useSelector } from "react-redux";
-import { Spinner } from "../Spinner/Spinner";
+import { useLayoutEffect } from "react";
+import { useDispatch } from "react-redux";
+import { setCurrentProduct } from "@/redux/pamplabua/slices/productPageSlice";
+import { ProductSafe } from "@/types/ProductSafe";
+import { ProductPageContext } from "./ProductPageContext";
 import { ProductPageImages } from "./ProductPageImages/ProductPageImages";
-import { RootState } from "@/redux/pamplabua/store";
 import { ProductPageInfo } from "./ProductPageInfo/ProductPageInfo";
 import { ProductPageDescriptionInfo } from "./ProductPageInfo/ProductPageDescriptionInfo";
 
@@ -17,31 +19,21 @@ const TopSellers = dynamic(
   { ssr: false }
 );
 
-export function ProductPageWrapper({ productId }: { productId: string }) {
-  const { selectedVariant, currentProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+export function ProductPageWrapper({ product }: { product: ProductSafe }) {
+  const dispatch = useDispatch();
 
-  const isStaleProduct =
-    !selectedVariant ||
-    !currentProduct ||
-    currentProduct.id !== productId;
-
-  if (isStaleProduct)
-    return (
-      <div className="Spinner-container">
-        <Spinner />
-      </div>
-    );
+  useLayoutEffect(() => {
+    dispatch(setCurrentProduct(product));
+  }, [product, dispatch]);
 
   return (
-    <>
+    <ProductPageContext.Provider value={product}>
       <div className="product-page-wrapper">
         <ProductPageImages />
         <ProductPageInfo />
       </div>
       <ProductPageDescriptionInfo />
       <TopSellers />
-    </>
+    </ProductPageContext.Provider>
   );
 }

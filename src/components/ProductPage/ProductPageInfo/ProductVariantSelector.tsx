@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/redux/pamplabua/store";
+import { useDispatch } from "react-redux";
 import {
   setQuantity,
   setSelectedVariant,
 } from "@/redux/pamplabua/slices/productPageSlice";
 import "./ProductVariantSelector.css";
 import { Variant } from "@prisma/client";
+import { useProductPage } from "../ProductPageContext";
 
 // Формуємо ключ для варіанту
 function getVariantKey(v: Variant) {
@@ -53,20 +53,15 @@ function groupVariants(variants: Variant[]) {
 
 export function ProductVariantSelector() {
   const dispatch = useDispatch();
-  const { currentProduct, selectedVariant, quantityProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
+  const { currentProduct, selectedVariant, quantityProduct } = useProductPage();
+
+  // Початкове значення з вибраного варіанту, щоб селекти були заповнені вже в HTML
+  const [selectedAmount, setSelectedAmount] = useState<string | null>(() =>
+    selectedVariant ? getVariantKey(selectedVariant) : null
   );
-
-  const [selectedAmount, setSelectedAmount] = useState<string | null>(null);
-  const [selectedFlavor, setSelectedFlavor] = useState<string | null>(null);
-
-  if (!currentProduct) return null;
-
-  const grouped = groupVariants(currentProduct.variants);
-
-  const availableFlavors = selectedAmount
-    ? grouped.find((g) => g.key === selectedAmount)?.flavors ?? []
-    : [];
+  const [selectedFlavor, setSelectedFlavor] = useState<string | null>(
+    () => selectedVariant?.flavor ?? null
+  );
 
   // === СИНХРОНІЗАЦІЯ Redux → локальний стейт ===
   useEffect(() => {
@@ -78,6 +73,14 @@ export function ProductVariantSelector() {
     if (selectedVariant.flavor !== selectedFlavor)
       setSelectedFlavor(selectedVariant.flavor);
   }, [selectedVariant]);
+
+  if (!currentProduct) return null;
+
+  const grouped = groupVariants(currentProduct.variants);
+
+  const availableFlavors = selectedAmount
+    ? grouped.find((g) => g.key === selectedAmount)?.flavors ?? []
+    : [];
 
   // === Зміна ваги/розміру ===
   const handleAmountChange = (newKey: string) => {

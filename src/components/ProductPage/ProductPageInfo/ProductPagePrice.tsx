@@ -1,16 +1,14 @@
-import { RootState } from "@/redux/pamplabua/store";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { ProductPageFuncButtons } from "./ProductPageFuncButtons";
 import { addProductToOrders } from "@/redux/pamplabua/slices/orderSlice";
 import { toggleIsOpenOrderModal } from "@/redux/pamplabua/slices/uiSlice";
 import { toast } from "react-toastify";
+import { useProductPage } from "../ProductPageContext";
 
 export function ProductPagePrice() {
   const dispatch = useDispatch();
 
-  const { currentProduct, quantityProduct, selectedVariant } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+  const { currentProduct, quantityProduct, selectedVariant } = useProductPage();
 
   if (!selectedVariant) return null;
 

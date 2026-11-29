@@ -1,13 +1,10 @@
 import "@/components/ProductPage/ProductPageInfo/ProductPageInfo.css";
-import { RootState } from "@/redux/pamplabua/store";
-import { useSelector } from "react-redux";
 import { ProductVariantSelector } from "./ProductVariantSelector";
 import { ProductPagePrice } from "./ProductPagePrice";
+import { useProductPage } from "../ProductPageContext";
 
 export function ProductPageInfo() {
-  const { currentProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+  const { currentProduct } = useProductPage();
 
   return (
     <div className="ProductPageInfo">

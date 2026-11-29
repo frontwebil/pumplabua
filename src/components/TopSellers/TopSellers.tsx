@@ -12,14 +12,23 @@ import Link from "next/link";
 import { SITE_LINKS } from "@/site-config/site.config";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/pamplabua/store";
+import type { ProductWithVariants } from "@/lib/products";
 
-export function TopSellers() {
+export function TopSellers({
+  initialProducts = [],
+}: {
+  initialProducts?: ProductWithVariants[];
+}) {
   const { topSellersProducts } = useSelector(
     (store: RootState) => store.productsSlice
   );
 
+  // Поки Redux порожній (на сервері й під час гідратації) — товари від сервера
+  const products =
+    topSellersProducts.length > 0 ? topSellersProducts : initialProducts;
+
   // 🚀 Берём только первые 12 товаров
-  const top12 = topSellersProducts.slice(0, 12);
+  const top12 = products.slice(0, 12);
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const swiperRef = useRef<SwiperCore | null>(null);

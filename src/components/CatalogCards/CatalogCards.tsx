@@ -4,7 +4,8 @@ import "@/components/CatalogCards/CatalogCards.css";
 import { ProductCard } from "../ProductCard/ProductCard";
 import { Spinner } from "../Spinner/Spinner";
 import { Product, Variant } from "@prisma/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { IoIosArrowForward, IoIosArrowBack } from "react-icons/io";
 import { PiFaders } from "react-icons/pi";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -106,12 +107,29 @@ export function CatalogCards({
     router.replace(`?${params.toString()}`);
   };
 
-  // --- ЯКЩО ПІСЛЯ ФІЛЬТРІВ/ЗМІН КІЛЬКОСТІ ТОВАРІВ СТОРІНКА > totalPages → СКИДАЄМО НА 1 ---
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(page));
+    return `?${params.toString()}`;
+  };
+
+  // --- ПІСЛЯ ЗМІНИ НАБОРУ ТОВАРІВ (ФІЛЬТРИ) → СКИДАЄМО НА 1 ---
+  // Не на першому рендері, щоб пряме посилання ?page=N відкривало сторінку N
+  const listKey = useMemo(
+    () => (products ?? []).map((p) => p.id).join(","),
+    [products]
+  );
+  const prevListKey = useRef(listKey);
+
   useEffect(() => {
-    if (!enablePagination) return;
+    if (!enablePagination || prevListKey.current === listKey) return;
+    prevListKey.current = listKey;
     setCurrentPage(1);
     updatePageInUrl(1);
-  }, [totalPages, enablePagination]);
+  }, [listKey, enablePagination]);
+
+  // Якщо сторінок стало менше (напр. на мобільному 20 товарів на сторінку)
+  const safeCurrentPage = Math.min(currentPage, totalPages);
 
   // Спінер показуємо тільки коли products ще немає
   if (isLoading)
@@ -122,7 +140,7 @@ export function CatalogCards({
     );
 
   // ---------- ПАГІНАЦІЯ ДЛЯ ВЖЕ ВІДСОРТОВАНИХ ----------
-  const indexOfLast = currentPage * itemsPerPage;
+  const indexOfLast = safeCurrentPage * itemsPerPage;
   const indexOfFirst = indexOfLast - itemsPerPage;
   const currentProducts = sortedProducts.slice(indexOfFirst, indexOfLast);
   const end = Math.min(indexOfLast, products.length);
@@ -158,7 +176,7 @@ export function CatalogCards({
     return rangeWithDots;
   }
 
-  const pagination = getPaginationRange(currentPage, totalPages);
+  const pagination = getPaginationRange(safeCurrentPage, totalPages);
 
   const handlePageChange = (num: number) => {
     if (num < 1 || num > totalPages) return;
@@ -301,8 +319,8 @@ export function CatalogCards({
         <div className="pagination">
           <button
             className="pagination-button"
-            disabled={currentPage === 1}
-            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={safeCurrentPage === 1}
+            onClick={() => handlePageChange(safeCurrentPage - 1)}
           >
             <IoIosArrowBack />
             <p>Назад</p>
@@ -315,21 +333,29 @@ export function CatalogCards({
                   ...
                 </span>
               ) : (
-                <button
+                // Посилання, а не кнопка: так пошукові роботи бачать усі сторінки каталогу
+                <Link
                   key={i}
-                  className={currentPage === item ? "active" : ""}
-                  onClick={() => handlePageChange(item as number)}
+                  href={pageHref(item as number)}
+                  scroll={false}
+                  className={`pagination-page ${
+                    safeCurrentPage === item ? "active" : ""
+                  }`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handlePageChange(item as number);
+                  }}
                 >
                   {item}
-                </button>
+                </Link>
               )
             )}
           </div>
 
           <button
             className="pagination-button"
-            disabled={currentPage === totalPages}
-            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={safeCurrentPage === totalPages}
+            onClick={() => handlePageChange(safeCurrentPage + 1)}
           >
             <p>Далі</p>
             <IoIosArrowForward />
