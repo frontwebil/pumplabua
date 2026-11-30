@@ -5,6 +5,7 @@ import { OrderPayType } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getOrderEmailTemplate } from "@/lib/orderEmail";
 import { sendMail } from "@/lib/sendEmail";
+import { isValidUaPhone, normalizeUaPhone } from "@/lib/phone";
 
 const MAX_QUANTITY = 50;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
@@ -34,6 +35,10 @@ export async function POST(req: NextRequest) {
     department,
     typeOfPay,
   } = body;
+
+  if (typeof phoneNumber !== "string" || !isValidUaPhone(phoneNumber)) {
+    return badRequest("Вкажіть повний номер телефону у форматі +380XXXXXXXXX");
+  }
 
   // ✅ VALIDATE CART (from client we trust only variant id + quantity)
   if (!Array.isArray(orderProducts) || orderProducts.length === 0) {
@@ -126,8 +131,8 @@ export async function POST(req: NextRequest) {
       name,
       surname,
       middleName,
-      phoneNumber,
-      email,
+      phoneNumber: normalizeUaPhone(phoneNumber),
+      email: typeof email === "string" && email.trim() ? email.trim() : null,
       delivery,
       villageCity,
       street,

@@ -22,6 +22,19 @@ import { useRouter } from "next/navigation";
 import { closeOrderModal } from "@/redux/pamplabua/slices/uiSlice";
 import { toast } from "react-toastify";
 import { SendMessageToTelegram } from "@/custom-hooks/sendMessageToTelegram";
+import { formatUaPhone } from "@/lib/phone";
+import { OrderField, orderFieldId, validateOrder } from "./orderValidation";
+
+const ORDER_TOAST_ID = "order-validation";
+
+// One error toast at a time: a new error replaces the text of the open one.
+function showOrderError(message: string) {
+  if (toast.isActive(ORDER_TOAST_ID)) {
+    toast.update(ORDER_TOAST_ID, { render: message });
+  } else {
+    toast.error(message, { toastId: ORDER_TOAST_ID });
+  }
+}
 
 type UserType = {
   name?: string | null;
@@ -34,6 +47,8 @@ type UserType = {
 export function OrderPageContainer({ user }: { user: UserType | null }) {
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const [isCitySelected, setIsCitySelected] = useState(false);
   const router = useRouter();
   const {
     orderProducts,
@@ -116,7 +131,8 @@ export function OrderPageContainer({ user }: { user: UserType | null }) {
     if (user.name) dispatch(setName(user.name));
     if (user.surname) dispatch(setSurname(user.surname));
     if (user.middleName) dispatch(setMiddleName(user.middleName));
-    if (user.phoneNumber) dispatch(setPhoneNumber(user.phoneNumber));
+    if (user.phoneNumber)
+      dispatch(setPhoneNumber(formatUaPhone(user.phoneNumber)));
     if (user.email) dispatch(setEmail(user.email));
   }, [user, dispatch]);
 
@@ -132,60 +148,73 @@ export function OrderPageContainer({ user }: { user: UserType | null }) {
 
   const deliveryPrice = totalPrice >= 3000 ? 0 : 89;
 
+  // Errors are recomputed live, so a field's red highlight disappears as
+  // soon as it is fixed; they are only shown after the first submit attempt.
+  const fieldErrors = validateOrder({
+    surname,
+    name,
+    middleName,
+    phoneNumber,
+    email,
+    delivery,
+    villageCity,
+    department,
+    isCitySelected,
+  });
+  const invalidFields = new Set<OrderField>(
+    showErrors ? fieldErrors.map((e) => e.field) : [],
+  );
+
   const handleOrder = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (loading) return;
 
-    // ✅ ВАЛІДАЦІЯ КОНТАКТІВ
-    if (!name || !surname || !phoneNumber || !email) {
-      toast.error("Заповніть контактні дані");
+    // ✅ ВАЛІДАЦІЯ ПОЛІВ: тост + фокус на першому невірному полі
+    setShowErrors(true);
+    const [firstError] = fieldErrors;
+    if (firstError) {
+      showOrderError(firstError.message);
+      const input = document.getElementById(orderFieldId(firstError.field));
+      input?.scrollIntoView({ block: "center" });
+      input?.focus({ preventScroll: true });
       return;
     }
 
-    // ✅ СПОСІБ ДОСТАВКИ
-    if (!delivery) {
-      toast.error("Оберіть спосіб доставки");
-      return;
-    }
-
-    // ✅ ВІДДІЛЕННЯ
-    if (delivery === "Відділення" && !department) {
-      toast.error("Вкажіть номер відділення");
-      return;
-    }
-
-    // ✅ АДРЕСА КУРʼЄРОМ
-    if (delivery === "Поштомат" && !department) {
-      toast.error("Вкажіть номер поштомату");
-      return;
-    }
-
-    // ✅ СПОСІБ ОПЛАТИ
     if (!typeOfPay) {
-      toast.error("Оберіть спосіб оплати");
+      showOrderError("Оберіть спосіб оплати");
       return;
     }
 
-    // ✅ КОШИК
     if (orderProducts.length === 0) {
-      toast.error("Кошик порожній");
+      showOrderError("Кошик порожній");
       return;
     }
 
-    // ✅ УСПІХ — ВІДПРАВКА
+    // ✅ ВІДПРАВКА
     setLoading(true);
 
-    const res = await fetch("/api/order/create", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(orderFromRedux),
-    });
-
-    const data = await res.json();
+    let data;
+    try {
+      const res = await fetch("/api/order/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderFromRedux),
+      });
+      data = await res.json();
+      if (!res.ok || !data?.success) {
+        showOrderError(data?.error || "Не вдалося оформити замовлення");
+        setLoading(false);
+        return;
+      }
+    } catch {
+      showOrderError("Не вдалося оформити замовлення. Перевірте інтернет");
+      setLoading(false);
+      return;
+    }
 
     const htmlSend = `
-    ${typeOfPay === "vet_sport" && "Оплата по Вет Спорту"}
+    ${typeOfPay === "vet_sport" ? "Оплата по Вет Спорту" : ""}
   <b>Нове повідомлення з сайту:</b>
   <b>У вас нове замовлення!</b>\n
       `;
@@ -208,13 +237,18 @@ export function OrderPageContainer({ user }: { user: UserType | null }) {
   };
 
   return (
-    <form onSubmit={handleOrder}>
+    <form onSubmit={handleOrder} noValidate>
       <div className="container">
         <div className="OrderPage-content">
           {/* КОНТАКТИ */}
-          <OrderPageContacts />
+          <OrderPageContacts invalid={invalidFields} />
           {/* ДОСТАВКА */}
-          <OrderPageDelivery deliveryPrice={deliveryPrice} />
+          <OrderPageDelivery
+            deliveryPrice={deliveryPrice}
+            isCitySelected={isCitySelected}
+            setIsCitySelected={setIsCitySelected}
+            invalid={invalidFields}
+          />
           {/* Тип оплати */}
           <PaymentMethod />
         </div>
