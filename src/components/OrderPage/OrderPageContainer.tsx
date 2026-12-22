@@ -185,7 +185,7 @@ export function OrderPageContainer({ user }: { user: UserType | null }) {
     const data = await res.json();
 
     const htmlSend = `
-    ${typeOfPay === "vet_sport" && "Оплата по Вет Спорту"}
+    ${typeOfPay === "vet_sport" ? "Оплата по Вет Спорту" :""}
   <b>Нове повідомлення з сайту:</b>
   <b>У вас нове замовлення!</b>\n
       `;
