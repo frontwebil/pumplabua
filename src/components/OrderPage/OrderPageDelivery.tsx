@@ -11,11 +11,18 @@ import {
   setVillageCity,
 } from "@/redux/pamplabua/slices/orderSlice";
 import { useEffect, useState } from "react";
+import { OrderField, orderFieldId } from "./orderValidation";
 
 export function OrderPageDelivery({
   deliveryPrice,
+  isCitySelected,
+  setIsCitySelected,
+  invalid,
 }: {
   deliveryPrice: number;
+  isCitySelected: boolean;
+  setIsCitySelected: (selected: boolean) => void;
+  invalid: Set<OrderField>;
 }) {
   const dispatch = useDispatch();
   const { delivery, villageCity, department } = useSelector(
@@ -26,7 +33,6 @@ export function OrderPageDelivery({
   useEffect(() => {
     setMounted(true);
   }, []);
-  const [isCitySelected, setIsCitySelected] = useState(false);
 
   const [cities, setCities] = useState<any[]>([]);
 
@@ -172,8 +178,13 @@ export function OrderPageDelivery({
       {delivery !== "Самовивіз" && (
         <div className="OrderPage-content-row">
           <div className="OrderPage-content-group">
-            <label>Місто/Населений пункт</label>
+            <label htmlFor={orderFieldId("villageCity")}>
+              Місто/Населений пункт
+            </label>
             <input
+              id={orderFieldId("villageCity")}
+              aria-invalid={invalid.has("villageCity")}
+              autoComplete="off"
               placeholder="Введіть назву населеного пункту"
               value={villageCity}
               onChange={(e) => handleCitySearch(e.target.value)}
@@ -203,8 +214,11 @@ export function OrderPageDelivery({
       {delivery !== "Самовивіз" && (
         <div className="OrderPage-content-row">
           <div className="OrderPage-content-group">
-            <label>{delivery}</label>
+            <label htmlFor={orderFieldId("department")}>{delivery}</label>
             <input
+              id={orderFieldId("department")}
+              aria-invalid={invalid.has("department")}
+              autoComplete="off"
               placeholder={
                 !isCitySelected
                   ? "Спочатку оберіть місто"

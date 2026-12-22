@@ -28,13 +28,16 @@
   gap: 8px;
 }
 
-.pagination button {
+.pagination button,
+.pagination a.pagination-page {
+  display: inline-block;
   padding: 5px 12px;
   border-radius: 6px;
   cursor: pointer;
 }
 
-.pagination button.active {
+.pagination button.active,
+.pagination a.pagination-page.active {
   background: #0339f40d;
   border: 1px solid #0339f4;
   color: #0339f4;

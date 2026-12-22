@@ -115,10 +115,10 @@ export function Header() {
                   )}
               <Link href={"/"} className="logo">
                 <Image
-                  src="/logo.svg"
+                  src="/logo.webp"
                   alt="Pumplab logo"
-                  width={1000}
-                  height={1000}
+                  width={80}
+                  height={100}
                   priority
                 />
               </Link>

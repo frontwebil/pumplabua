@@ -1,5 +1,3 @@
-"use client";
-
 // import { Advantages } from "@/components/Advantages/Advantages";
 import { Energy } from "@/components/Energy/Energy";
 // import { EnergyForGoals } from "@/components/EnergyForGoals/EnergyForGoals";
@@ -8,17 +6,14 @@ import { Hero } from "@/components/Hero/Hero";
 import { ProductsCategory } from "@/components/ProductsCategory/ProductsCategory";
 import { TopSellers } from "@/components/TopSellers/TopSellers";
 // import { WhyChoose } from "@/components/WhyChoose/WhyChoose";
-import { useProducts } from "@/custom-hooks/fetchProducts";
-import { setProducts } from "@/redux/pamplabua/slices/productsSlice";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { getCardProducts } from "@/lib/products";
 
-export default function Home() {
-  const { data: products } = useProducts();
-  const dispatch = useDispatch();
-  useEffect(() => {
-    dispatch(setProducts(products));
-  }, [dispatch, products]);
+export const revalidate = 300;
+
+// Товари в Redux завантажує Header (useProducts + setProducts) на кожній сторінці
+export default async function Home() {
+  const products = await getCardProducts();
+  const topSellers = products.filter((p) => p.isBestseller);
 
   return (
     <>
@@ -26,7 +21,7 @@ export default function Home() {
       {/* <Advantages /> */}
       <ProductsCategory />
       <Energy />
-      <TopSellers />
+      <TopSellers initialProducts={topSellers} />
       {/* <EnergyForGoals /> */}
       {/* <div className="bgBetweenBlack"></div> */}
       {/* <WhyChoose /> */}

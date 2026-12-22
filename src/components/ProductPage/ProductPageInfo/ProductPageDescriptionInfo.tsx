@@ -1,14 +1,11 @@
 "use client";
 
 import "@/components/ProductPage/ProductPageInfo/ProductPageInfo.css";
-import { RootState } from "@/redux/pamplabua/store";
-import { useSelector } from "react-redux";
 import { useState } from "react";
+import { useProductPage } from "../ProductPageContext";
 
 export function ProductPageDescriptionInfo() {
-  const { currentProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+  const { currentProduct } = useProductPage();
 
   const [isExpanded, setIsExpanded] = useState(false);
 

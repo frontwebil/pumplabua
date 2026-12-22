@@ -3,9 +3,10 @@ import prisma from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import ProductSchema from "@/components/seo/ProductSchema";
 import { Breadcrumbs } from "@/components/Breadcrumbs/Breadcrumbs";
-import { ProductPageInit } from "@/components/ProductPage/ProductPageInit";
 import { ProductPageWrapper } from "@/components/ProductPage/ProductPageWrapper";
 import { ScrollTop } from "@/custom-hooks/scrollTop";
+import { productUrl } from "@/lib/seo";
+import { ProductSafe } from "@/types/ProductSafe";
 
 export const revalidate = 3600;
 
@@ -70,7 +71,7 @@ export async function generateMetadata({
     description: product.mainDescription,
 
     alternates: {
-      canonical: `https://pumplabua.shop/product/${slug}`,
+      canonical: productUrl(slug),
     },
 
     openGraph: {
@@ -101,6 +102,12 @@ export default async function ProductPage({
 
   if (!product) return notFound();
 
+  const safeProduct: ProductSafe = {
+    ...product,
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  };
+
   return (
     <>
       <ProductSchema product={product} />
@@ -120,8 +127,7 @@ export default async function ProductPage({
           ]}
         />
 
-        <ProductPageInit product={product} />
-        <ProductPageWrapper productId={product.id} />
+        <ProductPageWrapper product={safeProduct} />
       </div>
     </>
   );

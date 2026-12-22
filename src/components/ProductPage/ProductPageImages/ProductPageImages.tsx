@@ -1,15 +1,12 @@
 "use client";
 
 import "@/components/ProductPage/ProductPageImages/ProductPageImages.css";
-import { RootState } from "@/redux/pamplabua/store";
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
+import { useProductPage } from "../ProductPageContext";
 
 export function ProductPageImages() {
-  const { selectedVariant, currentProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+  const { selectedVariant, currentProduct } = useProductPage();
 
   const [photoIndex, setPhotoIndex] = useState(0);
   const [isMainImageLoaded, setIsMainImageLoaded] = useState(false);

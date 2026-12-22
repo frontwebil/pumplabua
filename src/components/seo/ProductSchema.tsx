@@ -1,4 +1,5 @@
 import { Product, Variant } from "@prisma/client";
+import { extractGtin, priceValidUntil, productUrl } from "@/lib/seo";
 
 type ProductWithVariants = Product & {
   variants: Variant[];
@@ -19,6 +20,8 @@ export default function ProductSchema({
       ? Math.ceil(mainVariant.price - mainVariant.price * (discount / 100))
       : mainVariant.price;
 
+  const gtin = extractGtin(product.name);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -30,6 +33,8 @@ export default function ProductSchema({
 
     sku: product.id,
 
+    ...(gtin ? { gtin } : {}),
+
     brand: {
       "@type": "Brand",
       name: product.producer || "PumpLab",
@@ -38,7 +43,7 @@ export default function ProductSchema({
     offers: {
       "@type": "Offer",
 
-      url: `https://www.pumplabua.shop/product/${product.slug}`,
+      url: productUrl(product.slug ?? ""),
       priceCurrency: "UAH",
       price: finalPrice,
 
@@ -48,7 +53,7 @@ export default function ProductSchema({
 
       itemCondition: "https://schema.org/NewCondition",
 
-      priceValidUntil: "2026-12-31",
+      priceValidUntil: priceValidUntil(),
 
       seller: {
         "@type": "Organization",

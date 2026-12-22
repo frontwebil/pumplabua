@@ -8,14 +8,13 @@ import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { LuShare } from "react-icons/lu";
+import { useProductPage } from "../ProductPageContext";
 
 export function ProductPageFuncButtons() {
   const { favoritesProducts, isLogged } = useSelector(
     (store: RootState) => store.uiSlice
   );
-  const { currentProduct } = useSelector(
-    (store: RootState) => store.productPageSlice
-  );
+  const { currentProduct } = useProductPage();
   const dispatch = useDispatch();
 
   const toggleFavorite = async (productId: string) => {

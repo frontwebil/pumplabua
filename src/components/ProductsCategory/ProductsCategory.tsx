@@ -1,3 +1,5 @@
+"use client";
+
 import "@/components/ProductsCategory/ProductsCategory.css";
 import { setFiltersFromLink } from "@/redux/pamplabua/slices/productsSlice";
 import { SITE_LINKS } from "@/site-config/site.config";
