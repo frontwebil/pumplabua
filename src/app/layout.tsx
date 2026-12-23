@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   description:
     "Підтримай своє тіло і досягай результатів з продуктами топових брендів спортивного харчування для будь-якого рівня підготовки",
   icons: {
-    icon: "/favicon-v2.ico",
-    shortcut: "/favicon-v2.ico",
-    apple: "/favicon-v2.ico",
+    icon: "/faviconv1.png",
+    shortcut: "/faviconv1.png",
+    apple: "/faviconv1.png",
   },
   verification: {
     google: "UEMjJiFB81cHafpfBm02MiJaPTz8IhNuSgCisLEJXdI",
